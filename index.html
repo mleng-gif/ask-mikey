@@ -702,13 +702,17 @@ async function serverSample(msgs,{onText}={}){
   return {text};
 }
 // opener
-(async()=>{ const d=addMsg('assistant',''); await new Promise(r=>setTimeout(r,500)); await typeOut(d,OPENER,[]);
+const openerDone=(async()=>{ const d=addMsg('assistant',''); await new Promise(r=>setTimeout(r,500)); await typeOut(d,OPENER,[]);
  })();
+// a question handed over from another page, as ?q=…
+const handed=(()=>{ try{ return (new URLSearchParams(location.search).get('q')||'').trim().slice(0,400); }catch(e){ return ''; } })();
 // live capability
 (async()=>{
   if(window.claude&&window.claude.use){ try{ sample=(await window.claude.use('sample'))||null; }catch(e){ sample=null; } }
   if(!sample&&location.protocol.startsWith('http')){ try{ const r=await fetch('/api/chat',{cache:'no-store'}); if(r.ok){ const j=await r.json(); if(j.live) sample=serverSample; } }catch(e){} }
-  setLive(!!sample); })();
+  setLive(!!sample);
+  if(handed){ await openerDone; try{ window.history.replaceState(null,'',location.pathname); }catch(e){}
+    const hit=SCRIPT.find(x=>x.q.toLowerCase()===handed.toLowerCase()); ask(handed,hit||null); } })();
 setTimeout(()=>{ if(!liveReady && live.querySelector('span').textContent==='Connecting') setLive(false); },11000);
 
 /* ═════════ the map ═════════ */
